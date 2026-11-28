@@ -1,0 +1,59 @@
+    cd ~/HistoryGames/Rendezvous
+    python3 build.py
+    python3 apps-script/build.py
+    pbcopy < ~/HistoryGames/Rendezvous/apps-script/Index.html
+
+
+HOW TO UPDATE THE GAME
+======================
+
+Make your changes to game-src.html (or swap images in assets/) first.
+Open game-src.html directly in a browser to test; it loads the images
+from assets/ without a build.
+
+
+STEP 1. Build the GitHub Pages version
+--------------------------------------
+In Terminal, run:
+
+    cd ~/HistoryGames/Rendezvous
+    python3 build.py
+
+It shrinks the images into assets/web/, writes assets/embedded.js, and
+writes rendezvous.html. It should print something like:
+
+    51 images. Wrote rendezvous.html (3.70 MB)
+
+Commit and push rendezvous.html, index.html, and assets/music/ to update
+GitHub Pages.
+
+
+STEP 2. Build the Apps Script version (Google Site)
+---------------------------------------------------
+Run step 1 first, so embedded.js is up to date. Then:
+
+    python3 apps-script/build.py
+    pbcopy < ~/HistoryGames/Rendezvous/apps-script/Index.html
+
+This version has the music inlined, so it is one big file (about 5 MB).
+
+
+STEP 3. Paste it into the Apps Script project
+---------------------------------------------
+1. Go to script.google.com and open the Rendezvous project.
+   (First time: create a project, add Code.gs and appsscript.json from
+   the apps-script folder, and add an HTML file named Index.)
+2. Click Index.html in the file list on the left.
+3. Click in the editor, select all (Cmd+A), paste (Cmd+V), then save (Cmd+S).
+   The file is large, so the editor may freeze for a few seconds.
+
+
+STEP 4. Publish a new version
+-----------------------------
+1. Deploy > Manage deployments.
+2. Click the pencil (edit) icon on the existing web app deployment.
+3. Version: choose "New version".
+4. Click Deploy.
+
+Do NOT use "New deployment" after the first time. That creates a new /exec
+URL, and the Site would still show the old game.
