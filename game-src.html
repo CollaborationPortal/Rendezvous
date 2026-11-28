@@ -465,6 +465,19 @@ h1, h2, h3 { font-family: Calibri, Carlito, "Segoe UI", Candara, sans-serif; mar
   position: absolute; left: .8cqw; bottom: .8cqw; z-index: 7;
   font-size: 1.15cqw; padding: .4em .9em;
 }
+/* The always-on key sits in the empty sand above the Great Salt Lake */
+.board-legend {
+  position: absolute; left: 1.2cqw; top: 3cqw; z-index: 6; pointer-events: none;
+  display: grid; gap: .5cqw; padding: .9cqw 1.2cqw;
+  background: rgba(255,248,236,.82); border: .2cqw solid rgba(92,61,34,.35); border-radius: 1cqw;
+  color: var(--soil); font-weight: 700; font-size: 1.25cqw; line-height: 1;
+}
+.board-legend > div { display: flex; align-items: center; gap: .6cqw; white-space: nowrap; }
+.board-legend .k {
+  display: inline-flex; width: 2.2cqw; height: 2.2cqw; border-radius: 50%; flex: none;
+  border: .25cqw solid var(--trail); background: #fff8ec;
+  align-items: center; justify-content: center; font-size: 1.2cqw;
+}
 .board-banner {
   position: absolute; left: 50%; top: 1.2cqw; transform: translateX(-50%); z-index: 7;
   background: linear-gradient(180deg, #ffe27a, #f5b93a); border: 2px solid #c98a1c; color: var(--soil);
@@ -923,7 +936,6 @@ button.catch:disabled { opacity: 1; cursor: default; }
   <button type="button" id="btn-sound" aria-pressed="true" aria-label="Toggle sound effects">Sound: On</button>
   <button type="button" id="btn-music" aria-pressed="false" aria-label="Toggle music">Music: Off</button>
   <button type="button" id="btn-fullscreen" aria-pressed="false" aria-label="Toggle fullscreen">Fullscreen: Off</button>
-  <button type="button" id="btn-next-game" aria-label="Skip to the next minigame (for testing)">⏭ Next minigame</button>
 </div>
 
 <div id="intro-screen" class="screen">
@@ -1150,17 +1162,17 @@ LINKS.forEach(([a, b]) => {
   SPACE_BY_KEY[b].links.push(SPACE_BY_KEY[a].id);
 });
 
-const KIND_ICON = { start: "⭐", stream: "🦫", event: "❗", random: "❔", village: "🤝", landmark: "📍" };
+const KIND_ICON = { start: "⭐", stream: "🦫", event: "❗", random: "❓", village: "🤝", landmark: "📍" };
 const MAP_KEY = [
   ["🦫", "Beaver stream: set your traps. The number shows how many beaver are left."],
   ["❗", "Event: something happens on the trail"],
-  ["❔", "Surprise: draw a random event"],
+  ["❓", "Surprise: draw a random event"],
   ["🤝", "Native village: trade or visit"],
   ["📍", "Landmark: a famous place"],
   ["⭐", "Cache Valley: where the season starts"]
 ];
 
-/** Events on fixed spaces, and the random deck for ❔ spaces. guard = a character it can't hurt. */
+/** Events on fixed spaces, and the random deck for ❓ spaces. guard = a character it can't hurt. */
 const EVENTS = {
   ogden: { name: "The Hudson's Bay Company!", img: "card_ogden_brigade",
     text: "A big British trapping brigade led by Peter Skene Ogden is working this country. Every stream near here loses 1 beaver.",
@@ -1880,6 +1892,8 @@ function renderBoard() {
     ${spaces}
     <div id="tokens"></div>
     ${state.reach ? `<div class="board-banner">👆 Tap a space with a bouncing arrow to travel there</div>` : winter ? `<div class="board-banner">❄️ Streams are frozen. Winter camp!</div>` : ""}
+    <div class="board-legend" aria-label="Map key">${MAP_KEY.map(([ico, txt]) =>
+      `<div><span class="k">${ico}</span>${esc(txt.split(":")[0])}</div>`).join("")}</div>
     <button class="btn-soft board-key" id="btn-key">Map key</button>`;
   $("btn-key").onclick = showMapKey;
   $("board").onclick = e => {
@@ -3687,7 +3701,7 @@ function contestHorserace(p) {
     window.addEventListener("resize", size);
 
     const logs = RACE.logs.map(at => ({ at, hit: false, cleared: false }));
-    let dist = 0, gallop = 0, elapsed = 0, airT = -1, stumble = 0, cleared = 0, clop = 0, started = false, done = false, fastShown = 0, last = 0;
+    let dist = 0, gallop = 0, elapsed = 0, airT = -1, stumble = 0, cleared = 0, clop = 0, started = false, done = false, last = 0;
     const HORSE_X = 0.22;
     const ground = () => H * 0.86;
     const speed = () => {
@@ -3738,7 +3752,8 @@ function contestHorserace(p) {
     };
 
     const drawLog = (x) => {
-      const w = W * 0.09, h = H * 0.12, y = ground() - h;
+      // Sits H / 30 (10px on the usual 300px-tall scene) below the grass line, like the hooves
+      const w = W * 0.09, h = H * 0.12, y = ground() - h + H / 30;
       ctx.fillStyle = "#6f4e2a";
       ctx.strokeStyle = "#3b2a1a";
       ctx.lineWidth = Math.max(1.5, W / 400);
@@ -3800,7 +3815,6 @@ function contestHorserace(p) {
       }
       drawHorse();
       if (!started) banner(started === false && countdown > 0 ? String(countdown) : "Go!");
-      else if (fastShown > 0) banner("Final stretch! Faster!");
     };
 
     const seats = frames.seat || { run: run.map(() => [0.5, 0.45]), jump: jump.map(() => [0.5, 0.45]) };
@@ -3900,8 +3914,7 @@ function contestHorserace(p) {
         if (airT >= 0) { airT += dt; if (airT >= RACE.air) airT = -1; }
         clop += speed() * dt;
         if (clop > 0.11 && airT < 0) { clop = 0; sfx.tone(170 + Math.random() * 40, 0.05, { type: "triangle", vol: 0.07 }); }
-        if (before / RACE.length < 0.55 && dist / RACE.length >= 0.55) { fastShown = 1.4; sfx.bell(); }
-        if (fastShown > 0) fastShown -= dt;
+        if (before / RACE.length < 0.55 && dist / RACE.length >= 0.55) sfx.bell();
         // A log reaches the horse: clear it in the air, or stumble
         for (const L of logs) {
           if (L.hit || L.cleared) continue;
@@ -4136,53 +4149,6 @@ function endGame() {
   confetti(90);
 }
 
-/* ================= Testing shortcut ================= */
-
-/**
- * The "Next minigame" button steps through every minigame, one per click, wrapping around at the end.
- * It reloads the page with #test=N so a minigame left halfway never leaves timers or key handlers behind.
- */
-const stream = () => SPACES.find(s => s.kind === "stream");
-const TESTS = [
-  { name: "Set Your Traps", run: p => playSetTraps(p, stream()) },
-  { name: "Check the Traps", run: p => checkTraps(p, stream()) },
-  { name: "Find your cache", run: p => playGame("cache", p) },
-  { name: "River crossing", run: p => playGame("crossing", p) },
-  { name: "Scrape the pelts", run: p => playGame("scrape", p) },
-  ...CONTESTS.map((c, i) => ({ name: c.title, contest: true, run: () => runContest(c, i, true) }))
-];
-
-function testIndex() {
-  const m = location.hash.match(/^#test=(\d+)$/);
-  return m ? Number(m[1]) % TESTS.length : -1;
-}
-
-function nextTest() {
-  location.hash = `test=${(testIndex() + 1) % TESTS.length}`;
-  location.reload();
-}
-
-async function runTest(n) {
-  const t = TESTS[n];
-  // One trapper with a random character, so each test shows a different rider and skill
-  state.players = [newPlayer({ id: 0, name: "Player 1", character: pick(CHARACTERS), colorClass: "p0" })];
-  state.current = 0;
-  state.beaver = new Map(SPACES.filter(s => s.kind === "stream").map(s => [s.id, BEAVER_PER_STREAM]));
-  showScreen("rdv-screen");
-  setBackground("bg_rendezvous");
-  if (!t.contest) {
-    await rdvPage({
-      title: `Test ${n + 1} of ${TESTS.length}: ${t.name}`,
-      text: `Playing as ${esc(state.players[0].character.name)}.`,
-      button: "Start"
-    });
-  }
-  await t.run(state.players[0]);
-  const next = TESTS[(n + 1) % TESTS.length];
-  await rdvPage({ title: `✅ Finished: ${t.name}`, text: `Next up: ${esc(next.name)}`, button: "⏭ Next minigame" });
-  nextTest();
-}
-
 /* ================= Wire up ================= */
 
 $("btn-start").onclick = startSetup;
@@ -4195,7 +4161,6 @@ $("btn-replay").onclick = () => { setBackground("bg_title"); showScreen("title-s
 $("btn-music").onclick = () => music.toggle();
 $("btn-sound").onclick = () => sfx.toggle();
 $("btn-fullscreen").onclick = () => fullscreen.toggle();
-$("btn-next-game").onclick = nextTest;
 
 initArt();
 music.init();
@@ -4204,8 +4169,7 @@ fullscreen.init();
 trackToggleHeight();
 resetParty();
 // The story plays once before the first game; after that it's behind "The Story" on the title screen
-if (testIndex() >= 0) runTest(testIndex());
-else if (storeGet("rdv-intro-seen")) showScreen("title-screen");
+if (storeGet("rdv-intro-seen")) showScreen("title-screen");
 else startIntro();
 </script>
 </body>
