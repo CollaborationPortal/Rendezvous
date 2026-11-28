@@ -461,10 +461,6 @@ h1, h2, h3 { font-family: Calibri, Carlito, "Segoe UI", Candara, sans-serif; mar
   45% { transform: translate(-50%, -80%) scale(1.15); }
   100% { transform: translate(-50%, -50%) scale(1); }
 }
-.board-key {
-  position: absolute; left: .8cqw; bottom: .8cqw; z-index: 7;
-  font-size: 1.15cqw; padding: .4em .9em;
-}
 /* The always-on key sits in the empty sand above the Great Salt Lake */
 .board-legend {
   position: absolute; left: 1.2cqw; top: 3cqw; z-index: 6; pointer-events: none;
@@ -583,8 +579,6 @@ h1, h2, h3 { font-family: Calibri, Carlito, "Segoe UI", Candara, sans-serif; mar
 .modal .card-body { font-size: 1.2rem; line-height: 1.3; margin: .3rem 0; white-space: pre-line; }
 .choice-btns { display: grid; gap: .6rem; margin-top: .9rem; }
 .choice-btns button { font-size: 1.1rem; }
-.key-list { text-align: left; display: grid; gap: .35rem; margin: .6rem 0; font-size: 1.05rem; }
-.key-list span.k { display: inline-flex; width: 1.8rem; height: 1.8rem; border-radius: 50%; border: 3px solid var(--trail); background: #fff8ec; align-items: center; justify-content: center; margin-right: .4rem; vertical-align: middle; }
 #modal-box { position: relative; }
 .modal-pic { width: 100%; max-height: 32vh; object-fit: cover; border-radius: 12px; margin-bottom: .5rem; }
 
@@ -994,7 +988,7 @@ button.catch:disabled { opacity: 1; cursor: default; }
   <div id="seats"></div>
   <div id="season-bar"></div>
   <div id="board-area"><div class="board-fit" id="board"></div></div>
-  <div id="turn-dock"><p class="dock-idle">Getting ready…</p></div>
+  <div id="turn-dock"></div>
 </div>
 
 <div id="rdv-screen" class="screen">
@@ -1628,15 +1622,6 @@ function openModal({ title, html, actions }) {
   });
 }
 
-function showMapKey() {
-  openModal({
-    title: "Map key",
-    html: `<div class="key-list">${MAP_KEY.map(([ico, txt]) => `<div><span class="k">${ico}</span>${esc(txt)}</div>`).join("")}</div>
-      <p class="card-body" style="font-size:1rem">Trails go both ways, so you can head in any direction.</p>`,
-    actions: [{ label: "Got it", value: true }]
-  });
-}
-
 /* ================= Intro slideshow ================= */
 
 let introToken = 0;
@@ -1728,6 +1713,8 @@ function resetParty() {
   }));
   state.selectingFor = 0;
   state.pending = null;
+  // A fresh card order each time, so the same characters aren't always at the top
+  state.charOrder = shuffle(CHARACTERS);
   renderSetup();
   showTurnPrompt();
 }
@@ -1780,7 +1767,7 @@ function renderSetup() {
   const backBtn = `<button type="button" class="btn-soft prev-player-btn">← Back to previous player</button>`;
 
   $("char-grid").classList.toggle("idle", !editor);
-  $("char-grid").innerHTML = CHARACTERS.map(c => {
+  $("char-grid").innerHTML = state.charOrder.map(c => {
     const owner = owners.get(c.id);
     const isPending = c.id === pendingId;
     const cls = owner ? `owned taken ${owner.colorClass}` : isPending ? `pending ${editor.colorClass}` : "";
@@ -1893,9 +1880,7 @@ function renderBoard() {
     <div id="tokens"></div>
     ${state.reach ? `<div class="board-banner">👆 Tap a space with a bouncing arrow to travel there</div>` : winter ? `<div class="board-banner">❄️ Streams are frozen. Winter camp!</div>` : ""}
     <div class="board-legend" aria-label="Map key">${MAP_KEY.map(([ico, txt]) =>
-      `<div><span class="k">${ico}</span>${esc(txt.split(":")[0])}</div>`).join("")}</div>
-    <button class="btn-soft board-key" id="btn-key">Map key</button>`;
-  $("btn-key").onclick = showMapKey;
+      `<div><span class="k">${ico}</span>${esc(txt.split(":")[0])}</div>`).join("")}</div>`;
   $("board").onclick = e => {
     const el = e.target.closest(".space.reach");
     if (el && state.reach) state.reach.pick(Number(el.dataset.id));
@@ -2552,6 +2537,7 @@ function beginGame() {
   state.winterDeck = shuffle(WINTER);
   state.reach = null;
   state.emptiedSeen = false;
+  $("turn-dock").innerHTML = ""; // a replay shouldn't show the last game's turn card behind the season intro
   showScreen("play-screen");
   setBackground("bg_fall");
   renderSeason();
